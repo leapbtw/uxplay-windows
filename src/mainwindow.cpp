@@ -157,7 +157,7 @@ QStringList MainWindow::getArgumentsFromFile() {
 void MainWindow::setupUI() {
     setWindowTitle("uxplay-windows");
     setWindowIcon(QApplication::windowIcon());
-    setFixedSize(320, 310);
+    setFixedSize(320, 345);
 
     auto *central = new QWidget(this);
     setCentralWidget(central);
@@ -207,6 +207,15 @@ void MainWindow::setupUI() {
             this, &MainWindow::onRendererChanged);
 
     layout->addWidget(m_rendererCombo);
+
+    // Software decoding checkbox (workaround for green video on some GPUs)
+    m_softwareDecodeCheckbox = new QCheckBox("Software decoding (fixes green screen)", this);
+    m_softwareDecodeCheckbox->setChecked(
+        settings.value("software_decode_enabled", false).toBool()
+    );
+    connect(m_softwareDecodeCheckbox, &QCheckBox::toggled, this,
+            &MainWindow::toggleSoftwareDecode);
+    layout->addWidget(m_softwareDecodeCheckbox);
 
 
     m_settingsBtn = new QPushButton("Edit UxPlay Arguments (Advanced)", this);
@@ -310,6 +319,17 @@ void MainWindow::toggleForceFullscreen(bool checked) {
                         QSystemTrayIcon::Information, 3000);
 }
 
+void MainWindow::toggleSoftwareDecode(bool checked) {
+    QSettings settings;
+    if (settings.value("software_decode_enabled").toBool() == checked) {
+        return;
+    }
+
+    settings.setValue("software_decode_enabled", checked);
+    m_tray->showMessage("uxplay-windows", "Please restart the uxplay-windows to apply changes.\n(Right-click the Tray Icon)", 
+                        QSystemTrayIcon::Information, 3000);
+}
+
 void MainWindow::onRendererChanged(int /*index*/) {
     if (!m_rendererCombo) return;
 
@@ -332,6 +352,14 @@ void MainWindow::applyRendererAndFullscreenArgs(QStringList &args) {
     }
     if (m_fullscreenCheckbox && m_fullscreenCheckbox->isChecked()) {
         args << "-fs";
+    }
+
+    // -avdec forces software H.264 decoding, which avoids the solid green
+    // video some GPU/driver combinations produce with hardware decoding.
+    // An -avdec already present in the arguments file is left untouched.
+    if (m_softwareDecodeCheckbox && m_softwareDecodeCheckbox->isChecked()
+        && !args.contains("-avdec")) {
+        args << "-avdec";
     }
 
     QString mode = "auto";

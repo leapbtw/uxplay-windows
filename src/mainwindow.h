@@ -42,6 +42,7 @@ private slots:
     void onAirplayError(const QString &message);
     void toggleBle(bool checked); // bluetooth
     void toggleForceFullscreen(bool checked);
+    void toggleSoftwareDecode(bool checked);
     void onRendererChanged(int index);
 
 
@@ -74,6 +75,7 @@ private:
 
     QCheckBox *m_bleCheckbox = nullptr;
     QCheckBox *m_fullscreenCheckbox = nullptr;
+    QCheckBox *m_softwareDecodeCheckbox = nullptr;
     QComboBox *m_rendererCombo = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
     QMenu *m_trayMenu = nullptr;
